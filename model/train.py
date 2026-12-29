@@ -1,13 +1,16 @@
-import os
 import json
+import os
+import shutil
+
 import joblib
 import pandas as pd
-from sklearn.tree import DecisionTreeRegressor
 from sklearn.metrics import mean_absolute_error
 from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeRegressor
 
 LONGEVITY_MAP = {'Light': 3, 'Medium': 6, 'Strong': 9, 'Very Strong': 12}
 FEATURES = ['brand', 'type', 'category', 'target_audience']
+
 
 def train_from_csv(csv_path, output_pkl):
     df = pd.read_csv(csv_path)
@@ -22,21 +25,26 @@ def train_from_csv(csv_path, output_pkl):
     joblib.dump(model, output_pkl)
     return round(float(mae), 4), len(df)
 
-os.makedirs('model', exist_ok=True)
-primary_csv = 'data/Perfumes_dataset.csv' if os.path.exists('data/Perfumes_dataset.csv') else 'Perfumes_dataset.csv'
-mae_main, rows_main = train_from_csv(primary_csv, 'model.pkl')
-joblib.copy_func = None
-joblib.dump(joblib.load('model.pkl'), 'model/perfume-v1.joblib')
 
-metrics = {'active': {'mae': mae_main, 'rows': rows_main}}
+def main():
+    os.makedirs('model', exist_ok=True)
+    primary_csv = 'data/Perfumes_dataset.csv'
+    mae_main, rows_main = train_from_csv(primary_csv, 'model.pkl')
+    shutil.copyfile('model.pkl', 'model/perfume-v1.joblib')
 
-for pct in ['100', '50', '25']:
-    path = f'data/perfumes_{pct}.csv'
-    if os.path.exists(path):
-        m_mae, m_rows = train_from_csv(path, f'model/model_{pct}.pkl')
-        metrics[pct] = {'mae': m_mae, 'rows': m_rows}
+    metrics = {'active': {'mae': mae_main, 'rows': rows_main}}
 
-with open('model/metrics.json', 'w') as f:
-    json.dump(metrics, f, indent=2)
+    for pct in ['100', '50', '25']:
+        path = f'data/perfumes_{pct}.csv'
+        if os.path.exists(path):
+            m_mae, m_rows = train_from_csv(path, f'model/model_{pct}.pkl')
+            metrics[pct] = {'mae': m_mae, 'rows': m_rows}
 
-print("Entrenamiento completado:", json.dumps(metrics))
+    with open('model/metrics.json', 'w') as f:
+        json.dump(metrics, f, indent=2)
+
+    print("Entrenamiento completado:", json.dumps(metrics))
+
+
+if __name__ == '__main__':
+    main()

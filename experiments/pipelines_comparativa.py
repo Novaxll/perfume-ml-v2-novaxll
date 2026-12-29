@@ -1,16 +1,20 @@
 import warnings
-warnings.filterwarnings('ignore')
-import pandas as pd
-from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import OneHotEncoder
-from sklearn.compose import ColumnTransformer
-from sklearn.pipeline import Pipeline
-from sklearn.tree import DecisionTreeRegressor
-from sklearn.ensemble import RandomForestRegressor
-from xgboost import XGBRegressor
-from sklearn.metrics import mean_absolute_error
+from pathlib import Path
 
-df = pd.read_csv('Perfumes_dataset.csv')
+import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import mean_absolute_error
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder
+from sklearn.tree import DecisionTreeRegressor
+from xgboost import XGBRegressor
+
+warnings.filterwarnings('ignore')
+ROOT_DIR = Path(__file__).resolve().parent.parent
+DATA_PATH = ROOT_DIR / 'data' / 'Perfumes_dataset.csv'
+df = pd.read_csv(DATA_PATH)
 df = df[df['brand'] != 'Brand'].dropna(axis=0)
 
 longevity_map = {'Light': 3, 'Medium': 6, 'Strong': 9, 'Very Strong': 12}

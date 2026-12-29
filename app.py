@@ -1,10 +1,11 @@
-import os
 import json
-import urllib.request
+import os
 import urllib.error
-from flask import Flask, request, jsonify, render_template_string
+import urllib.request
+
 import joblib
 import pandas as pd
+from flask import Flask, jsonify, render_template_string, request
 
 app = Flask(__name__)
 
@@ -57,7 +58,7 @@ HTML_PAGE = """<!DOCTYPE html>
 <body>
     <div class="container">
         <div class="card">
-            <h1>🧴 Predicción de Longevidad de Perfumes</h1>
+            <h1>Predicción de Longevidad de Perfumes</h1>
             <p class="sub">Selecciona el modelo entrenado y calcula la duración estimada</p>
             <form id="predictForm">
                 <label>Dataset / Modelo a consultar:</label>
@@ -110,7 +111,7 @@ HTML_PAGE = """<!DOCTYPE html>
         </div>
 
         <div class="card">
-            <h1>⚙️ Re-entrenar Modelo con GitHub Actions</h1>
+            <h1>Re-entrenar Modelo con GitHub Actions</h1>
             <p class="sub">Dispara el workflow ml_ci_cd con los datasets de Cloudinary</p>
             <form id="retrainForm">
                 <label>Versión del Dataset para Re-entrenar:</label>
@@ -219,15 +220,26 @@ HTML_PAGE = """<!DOCTYPE html>
 def index():
     return render_template_string(HTML_PAGE)
 
+@app.route('/health', methods=['GET'])
+def health():
+    loaded = sorted(MODELS.keys())
+    status_code = 200 if loaded else 503
+    return jsonify({'status': 'ok' if loaded else 'degraded', 'models_loaded': loaded}), status_code
+
 @app.route('/predict', methods=['POST', 'OPTIONS'])
 @app.route('/score', methods=['POST', 'OPTIONS'])
 def predict():
     if request.method == 'OPTIONS':
         return jsonify({}), 200
 
-    data = request.get_json(force=True)
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not data:
+        return jsonify({'error': 'Invalid or empty JSON payload'}), 400
+
     ds_choice = str(data.get('dataset', '100'))
     selected_model = MODELS.get(ds_choice) or MODELS.get('100') or MODELS.get('active')
+    if selected_model is None:
+        return jsonify({'error': 'No trained model available'}), 503
 
     clean_input = {k: v for k, v in data.items() if k not in ['dataset', 'model_version']}
     df = pd.DataFrame([clean_input])
@@ -251,7 +263,10 @@ def retrain():
     if request.method == 'OPTIONS':
         return jsonify({}), 200
 
-    body = request.get_json(force=True)
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({'error': 'Invalid JSON payload'}), 400
+
     repo = body.get('repo', 'Novaxll/perfume-ml-v2-novaxll')
     token = body.get('token') or os.environ.get('GITHUB_TOKEN', '')
     dataseturl = body.get('dataseturl')
@@ -259,6 +274,8 @@ def retrain():
 
     if not token:
         return jsonify({'error': 'Falta el GitHub Token'}), 400
+    if not dataseturl:
+        return jsonify({'error': 'Missing dataseturl'}), 400
 
     url = f'https://api.github.com/repos/{repo}/dispatches'
     payload = json.dumps({
@@ -281,9 +298,9 @@ def retrain():
             return jsonify({'status': resp.status, 'message': 'Workflow disparado'}), 200
     except urllib.error.HTTPError as e:
         return jsonify({'error': f'GitHub API {e.code}: {e.read().decode("utf-8", errors="ignore")}'}), e.code
-    except Exception as e:
+    except (urllib.error.URLError, OSError) as e:
         return jsonify({'error': str(e)}), 500
 
 if __name__ == '__main__':
-    port = int(os.environ.get('PORT', 80))
+    port = int(os.environ.get('PORT', '80'))
     app.run(host='0.0.0.0', port=port)

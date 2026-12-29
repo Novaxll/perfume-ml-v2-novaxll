@@ -1,12 +1,17 @@
 import warnings
-warnings.filterwarnings('ignore')
-import pandas as pd
+from pathlib import Path
+
 import joblib
-from sklearn.tree import DecisionTreeRegressor
+import pandas as pd
 from sklearn.metrics import mean_absolute_error
 from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeRegressor
 
-df = pd.read_csv('Perfumes_dataset.csv')
+warnings.filterwarnings('ignore')
+ROOT_DIR = Path(__file__).resolve().parent.parent
+DATA_PATH = ROOT_DIR / 'data' / 'Perfumes_dataset.csv'
+MODEL_PATH = ROOT_DIR / 'model.pkl'
+df = pd.read_csv(DATA_PATH)
 df = df[df['brand'] != 'Brand'].dropna(axis=0)
 
 longevity_map = {'Light': 3, 'Medium': 6, 'Strong': 9, 'Very Strong': 12}
@@ -42,5 +47,5 @@ for step, n in enumerate(nodes, start=1):
 
 print(pd.DataFrame(progression).to_string(index=False))
 
-joblib.dump(best_model, 'model.pkl')
+joblib.dump(best_model, MODEL_PATH)
 print("Modelo guardado exitosamente en model.pkl")

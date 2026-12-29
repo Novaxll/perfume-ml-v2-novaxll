@@ -1,11 +1,15 @@
 import warnings
-warnings.filterwarnings('ignore')
+from pathlib import Path
+
 import pandas as pd
-from sklearn.tree import DecisionTreeRegressor
 from sklearn.metrics import mean_absolute_error
 from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeRegressor
 
-df = pd.read_csv('Perfumes_dataset.csv')
+warnings.filterwarnings('ignore')
+ROOT_DIR = Path(__file__).resolve().parent.parent
+DATA_PATH = ROOT_DIR / 'data' / 'Perfumes_dataset.csv'
+df = pd.read_csv(DATA_PATH)
 df = df[df['brand'] != 'Brand'].dropna(axis=0)
 
 longevity_map = {'Light': 3, 'Medium': 6, 'Strong': 9, 'Very Strong': 12}
